@@ -1,3 +1,5 @@
+**[下载 BlackScreen.exe（Windows x64）](https://github.com/ruhui12621-hub/BlackScreen/releases/latest/download/BlackScreen.exe)**
+
 - 切入：全屏纯黑 #000000，隐藏鼠标和任务栏。
 - 切出：自动最小化，停止绘制。
 - Alt + Tab：随时切换回来。
