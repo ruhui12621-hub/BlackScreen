@@ -89,6 +89,7 @@ void start(void) {
     ensureSingleInstance();
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     wc.hInstance = GetModuleHandleW(NULL);
+    wc.hIcon = LoadIconW(wc.hInstance, MAKEINTRESOURCEW(101));
     wc.lpfnWndProc = windowProc;
     wc.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
     wc.lpszClassName = windowClass;

@@ -5,6 +5,8 @@ on:
     paths:
       - '**.c'
       - '**.h'
+      - BlackScreen.ico
+      - BlackScreen.rc
       - build.cmd
       - .github/workflows/release.yml
   workflow_dispatch:
