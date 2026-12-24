@@ -1,0 +1,44 @@
+name: Build and release
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.c'
+      - '**.h'
+      - build.cmd
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: blackscreen-release
+  cancel-in-progress: true
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build with MSVC x64
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          call build.cmd || exit /b 1
+          if not exist BlackScreen.exe exit /b 1
+      - name: Publish Windows x64
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v1.0.$env:GITHUB_RUN_NUMBER"
+          $hash = (Get-FileHash BlackScreen.exe -Algorithm SHA256).Hash
+          $head = gh api "repos/$env:GITHUB_REPOSITORY/commits/main" --jq .sha
+          if ($LASTEXITCODE) { exit 1 }
+          if ($head -ne $env:GITHUB_SHA) { throw "main has changed. Run again on main." }
+          gh release create $tag BlackScreen.exe --target $env:GITHUB_SHA --latest --title "BlackScreen $tag" --notes "Windows x64 · Commit $env:GITHUB_SHA · SHA256 $hash"
