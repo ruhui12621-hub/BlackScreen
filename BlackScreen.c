@@ -11,8 +11,10 @@ static void fit(HWND w) {
 }
 
 static LRESULT CALLBACK windowProc(HWND w, UINT msg, WPARAM key, LPARAM data) {
+    static BOOL altPressedHere;
     switch (msg) {
     case WM_ACTIVATE:
+        altPressedHere = FALSE;
         if (LOWORD(key) == WA_INACTIVE) {
             PostMessageW(w, WM_APP, 0, 0);
         } else { SetCursor(NULL); if (!IsIconic(w)) fit(w); }
@@ -28,13 +30,54 @@ static LRESULT CALLBACK windowProc(HWND w, UINT msg, WPARAM key, LPARAM data) {
         SetCursor(NULL);
         return TRUE;
     case WM_KEYDOWN:
-        if (key == VK_ESCAPE) DestroyWindow(w);
+    case WM_SYSKEYDOWN:
+        // Let Windows handle Alt+Tab and Alt+F4 before minimizing.
+        if (key == VK_MENU) {
+            if (!(data & (1L << 30))) altPressedHere = TRUE;
+            return 0;
+        }
+        if (msg == WM_SYSKEYDOWN &&
+            (key == VK_F4 || key == VK_TAB)) break;
+        if (!(data & (1L << 30))) ShowWindow(w, SW_MINIMIZE);
         return 0;
+    case WM_KEYUP:
+    case WM_SYSKEYUP:
+        if (key != VK_MENU) break;
+        if (altPressedHere) ShowWindow(w, SW_MINIMIZE);
+        altPressedHere = FALSE;
+        return 0;
+    case WM_LBUTTONDOWN:
+    case WM_RBUTTONDOWN:
+    case WM_MBUTTONDOWN:
+    case WM_XBUTTONDOWN:
+        ShowWindow(w, SW_MINIMIZE);
+        return msg == WM_XBUTTONDOWN;
     case WM_DESTROY:
         PostQuitMessage(0);
         return 0;
     }
     return DefWindowProcW(w, msg, key, data);
+}
+
+static const WCHAR windowClass[] = L"BlackScreen.Native.Window";
+
+static void ensureSingleInstance(void) {
+    // Keep ownership until the UI thread exits, including on abnormal exit.
+    HANDLE lock = CreateMutexW(NULL, FALSE, L"Local\\BlackScreen.Native.7F3294DA");
+    if (!lock) ExitProcess(4);
+    for (int i = 0; i < 40; ++i) {
+        DWORD result = WaitForSingleObject(lock, i ? 25 : 0);
+        if (result == WAIT_OBJECT_0 || result == WAIT_ABANDONED) return;
+        if (result != WAIT_TIMEOUT) ExitProcess(5);
+        // The first process may still be creating its window.
+        HWND existing = FindWindowW(windowClass, NULL);
+        if (existing && IsWindowVisible(existing)) {
+            if (IsIconic(existing)) ShowWindowAsync(existing, SW_RESTORE);
+            SetForegroundWindow(existing);
+            ExitProcess(0);
+        }
+    }
+    ExitProcess(0);
 }
 
 void start(void) {
@@ -43,11 +86,12 @@ void start(void) {
     POINT pt = {0,0};
     MONITORINFO mi = {sizeof(mi)};
     HWND w;
+    ensureSingleInstance();
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     wc.hInstance = GetModuleHandleW(NULL);
     wc.lpfnWndProc = windowProc;
     wc.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
-    wc.lpszClassName = L"BlackScreen.Native.Window";
+    wc.lpszClassName = windowClass;
     if (!RegisterClassW(&wc)) ExitProcess(1);
     GetCursorPos(&pt);
     if (!GetMonitorInfoW(MonitorFromPoint(pt, MONITOR_DEFAULTTOPRIMARY), &mi)) ExitProcess(2);
