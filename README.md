@@ -1,4 +1,4 @@
-**[下载 BlackScreen.exe（Windows x64）](https://github.com/ruhui12621-hub/BlackScreen/raw/refs/heads/main/bin/BlackScreen.exe)**
+**[下载 BlackScreen.exe（Windows x64）](https://github.com/ruhui12621-hub/BlackScreen/releases/latest/download/BlackScreen.exe)**
 
 # BlackScreen
 
@@ -12,3 +12,7 @@
 程序使用原生 Win32 消息循环，空闲时等待系统消息，无定时器或持续刷新。
 
 在 Visual Studio 的 x64 Native Tools Command Prompt 中运行 `build.cmd` 即可编译，生成的 `BlackScreen.exe` 位于项目根目录。
+
+## 自动发布
+
+推送 C 源文件、头文件、`build.cmd` 或发布工作流的修改到 `main` 后，GitHub Actions 会编译 Windows x64 版本，并将 EXE 和 SHA256 校验值发布到 [Releases](https://github.com/ruhui12621-hub/BlackScreen/releases)。也可以在 [Actions](https://github.com/ruhui12621-hub/BlackScreen/actions/workflows/release.yml) 中选择 `main` 手动运行。
